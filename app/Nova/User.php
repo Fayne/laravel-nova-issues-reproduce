@@ -13,6 +13,7 @@ use Laravel\Nova\Fields\Repeater;
 use Laravel\Nova\Fields\Slug;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Laravel\Nova\Tabs\Tab;
 
 class User extends Resource
 {
@@ -51,33 +52,31 @@ class User extends Resource
         return [
             ID::make()->sortable(),
 
-            Gravatar::make()->maxWidth(50),
+            Tab::group('Details', [
+                Tab::make('Basic', [
+                    Gravatar::make()->maxWidth(50),
 
-            Text::make('Name')
-                ->sortable()
-                ->rules('required', 'max:255'),
+                    Text::make('Name')
+                        ->sortable()
+                        ->rules('required', 'max:255'),
 
-            Slug::make('Slug')
-                ->from('name')
-                ->readonly(function () use ($request) {
-                    return $request->isUpdateOrUpdateAttachedRequest();
-                }),
+                    Slug::make('Slug')
+                        ->from('name'),
 
-            Text::make('Email')
-                ->sortable()
-                ->rules('required', 'email', 'max:254')
-                ->creationRules('unique:users,email')
-                ->updateRules('unique:users,email,{{resourceId}}'),
+                    Text::make('Email')
+                        ->sortable()
+                        ->rules('required', 'email', 'max:254')
+                        ->creationRules('unique:users,email')
+                        ->updateRules('unique:users,email,{{resourceId}}'),
+                    ]),
 
-            Password::make('Password')
-                ->onlyOnForms()
-                ->creationRules($this->passwordRules())
-                ->updateRules($this->optionalPasswordRules()),
-
-            Repeater::make('Details')
-                ->repeatables([
-                    Repeaters\LevelOne::make(),
-                ])->asJson(),
+                Tab::make('Security', [
+                    Password::make('Password')
+                        ->onlyOnForms()
+                        ->creationRules($this->passwordRules())
+                        ->updateRules($this->optionalPasswordRules()),
+                ]),
+            ]),
         ];
     }
 
